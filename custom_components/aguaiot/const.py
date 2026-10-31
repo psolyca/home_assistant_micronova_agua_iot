@@ -20,6 +20,16 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+try:
+    from homeassistant.components.time import TimeEntityDescription
+except ImportError:
+    @dataclass
+    class TimeEntityDescription:  # type: ignore[no-redef]
+        key: str = ""
+        name: str | None = None
+        icon: str | None = None
+        entity_category: Any = None
+
 from homeassistant.components.switch import (
     SwitchDeviceClass,
     SwitchEntityDescription,
@@ -47,6 +57,11 @@ class AguaIOTSensorEntityDescription(SensorEntityDescription):
     hybrid_only: bool = False
     hybrid_exclude: bool = False
     raw_value: bool = False
+
+
+@dataclass
+class AguaIOTTimeEntityDescription(TimeEntityDescription):
+    pass
 
 
 @dataclass
@@ -154,6 +169,7 @@ PLATFORMS = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.BUTTON,
+    Platform.TIME,
 ]
 
 ENDPOINTS = {
@@ -799,6 +815,17 @@ SENSORS = (
     ),
 )
 
+CHRONO_PROGRAM_COUNT = 6
+CHRONO_DAYS = (
+    ("monday", "Monday"),
+    ("tuesday", "Tuesday"),
+    ("wednesday", "Wednesday"),
+    ("thursday", "Thursday"),
+    ("friday", "Friday"),
+    ("saturday", "Saturday"),
+    ("sunday", "Sunday"),
+)
+
 SWITCHES = (
     AguaIOTSwitchEntityDescription(
         key="natural_mode_manual_set",
@@ -851,6 +878,36 @@ SWITCHES = (
         force_enabled=True,
         on_value=1,
     ),
+    *(
+        AguaIOTSwitchEntityDescription(
+                key=f"chrono_p{p}_enable_set",
+                name=f"Program {p}",
+                icon="mdi:calendar-clock",
+            )
+            for p in range(1, CHRONO_PROGRAM_COUNT + 1)
+    ),
+    *(
+        AguaIOTSwitchEntityDescription(
+                key=f"chrono_p{p}_day_{day_key}_set",
+                name=f"Program {p} {day_name}",
+                icon="mdi:calendar-check",
+                entity_category=EntityCategory.CONFIG,
+            )
+            for p in range(1, CHRONO_PROGRAM_COUNT + 1)
+            for day_key, day_name in CHRONO_DAYS
+    ),
+    AguaIOTSwitchEntityDescription(
+        key="chrono_general_enable_set",
+        name="Chrono Master",
+        icon="mdi:calendar-sync",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    AguaIOTSwitchEntityDescription(
+        key="chrono_week_enable_set",
+        name="Chrono Weekly",
+        icon="mdi:calendar-week",
+        entity_category=EntityCategory.CONFIG,
+    ),
 )
 
 BUTTONS = (
@@ -864,7 +921,6 @@ BUTTONS = (
         name="Sync Clock",
         icon="mdi:clock-check-outline",
         sync_clock=True,
-        entity_category=EntityCategory.CONFIG,
     ),
 )
 
@@ -1039,4 +1095,23 @@ SELECTS = (
         icon="mdi:sun-snowflake-variant",
         entity_category=EntityCategory.CONFIG,
     ),
+)
+
+TIME_ENTITIES = tuple(
+    item
+    for p in range(1, CHRONO_PROGRAM_COUNT + 1)
+    for item in (
+        AguaIOTTimeEntityDescription(
+            key=f"chrono_p{p}_start_set",
+            name=f"Program {p} Start Time",
+            icon="mdi:clock-start",
+            entity_category=EntityCategory.CONFIG,
+        ),
+        AguaIOTTimeEntityDescription(
+            key=f"chrono_p{p}_stop_set",
+            name=f"Program {p} Stop Time",
+            icon="mdi:clock-end",
+            entity_category=EntityCategory.CONFIG,
+        ),
+    )
 )
