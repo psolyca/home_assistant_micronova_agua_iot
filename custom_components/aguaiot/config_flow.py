@@ -106,6 +106,7 @@ class AguaIOTConfigFlow(ConfigFlow, domain=DOMAIN):
                     brand_id=brand_id,
                     brand=brand,
                     async_client=get_async_client(self.hass),
+                    hass=self.hass,
                 )
                 await agua.connect()
             except AguaIOTUnauthorized as e:

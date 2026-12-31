@@ -12,6 +12,7 @@ import jwt
 from simpleeval import simple_eval
 
 from .registers import RegisterAliases, canonical_key, with_role
+from .store import store_devices, devices_storage_exists, load_stored_devices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,6 +77,7 @@ class aguaiot:
         self.language = language
         self.hass = hass
         self.eeprom_limits = eeprom_limits or {}
+        self.from_storage = False
 
         if not self.async_client:
             self.async_client = httpx.AsyncClient()
@@ -83,8 +85,13 @@ class aguaiot:
     async def connect(self):
         await self.register_app_id()
         await self.login()
-        await self.fetch_devices()
-        await self.fetch_device_information()
+        if not await devices_storage_exists(self.hass):
+            await self.fetch_devices()
+            await self.fetch_device_information()
+            await store_devices(self.hass, self.devices)
+        else:
+            self.devices = await load_stored_devices(self)
+
 
     def _headers(self):
         """Correctly set headers for requests to Agua IOT."""

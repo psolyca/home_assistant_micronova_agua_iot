@@ -28,6 +28,7 @@ from .eeprom import (
 )
 from .mqtt_endpoint import MqttEndpoint
 from .register_overrides import apply_register_overrides
+# from .store import DevicesStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -189,6 +190,7 @@ class LocalMqttAguaIOT:
 
     async def _bootstrap_from_cloud(self) -> None:
         """Fetch device metadata and register mappings once via the cloud API."""
+        # ToDo do not connect if already data stored
         cloud = aguaiot(
             api_url=self.api_url,
             customer_code=self.customer_code,
